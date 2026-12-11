@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leitura de Hidrômetros - Condomínio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+      color: #1e293b;
+      margin: 0;
+      padding-bottom: 6rem;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+  <!-- Cabeçalho Fixo Superior -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-blue-700 text-white flex items-center justify-center shadow-md shadow-sky-600/20 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+              Hidrômetros Campo
+            </h1>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="network-badge" class="inline-flex items-center gap-1 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Online
+              </span>
+              <span id="save-status" class="text-slate-500 font-medium truncate">
+                Salvo localmente
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="exportarExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Excel</span>
+          </button>
+
+          <button onclick="compartilharRelatorio()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>Compartilhar</span>
+          </button>
+
+          <button onclick="abrirModalOpcoes()" title="Mais Opções e Backup" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Resumo Global + Controles de Busca e Filtro -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3">
+          <div class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+            Geral: <span id="global-count" class="text-slate-900 font-bold">0/280</span> lidas
+          </div>
+          <div class="w-28 sm:w-36 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-sky-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="global-percent" class="text-xs font-bold text-sky-700">0%</span>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-48">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="search-input" type="text" placeholder="Buscar casa (ex: 05)..." oninput="renderizarInterface()" class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-transparent focus:border-sky-500 focus:bg-white rounded-xl outline-none transition" />
+          </div>
+
+          <select id="status-filter" onchange="renderizarInterface()" class="py-1.5 px-2.5 text-xs sm:text-sm font-medium bg-slate-100 border border-transparent focus:border-sky-500 focus:bg-white rounded-xl outline-none text-slate-700">
+            <option value="ALL">Todas</option>
+            <option value="PENDING">Pendentes</option>
+            <option value="READ">Lidas</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Abas para Mobile/Tablet -->
+      <div class="xl:hidden mt-3 grid grid-cols-4 gap-1.5" id="mobile-tabs"></div>
+    </div>
+  </header>
+
+  <!-- Área Principal: 4 Colunas -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+    <div id="columns-container" class="grid grid-cols-1 xl:grid-cols-4 gap-4 items-start"></div>
+  </main>
+
+  <input id="camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="processarFotoSelecionada(event)" />
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-medium shadow-xl transition-all">
+    <span id="toast-message">Mensagem</span>
+  </div>
+
+  <!-- Modal: Adicionar Nova Casa -->
+  <div id="modal-add-casa" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-slate-900">Adicionar Nova Casa</h3>
+        <button onclick="fecharModal('modal-add-casa')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">
+        Setor selecionado: <strong id="add-casa-setor-label" class="text-sky-700 uppercase">MIRANTE</strong>
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Identificação / Número da Casa</label>
+          <input id="nova-casa-nome" type="text" placeholder="Ex: Casa 71 ou Casa 12A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Leitura Anterior Inicial (m³)</label>
+          <input id="nova-casa-anterior" type="number" step="0.01" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-sm" />
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button onclick="fecharModal('modal-add-casa')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button onclick="confirmarAdicionarCasa()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">Adicionar Casa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmação -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar ação</h3>
+      <p id="confirm-text" class="text-sm text-slate-600 mb-5 leading-relaxed">Tem certeza?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="fecharModal('modal-confirm')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button id="confirm-action-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Visualização da Foto -->
+  <div id="modal-foto" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="foto-modal-titulo" class="text-sm font-bold text-slate-900">Foto do Hidrômetro</h3>
+          <p id="foto-modal-subtitulo" class="text-xs text-slate-500">Data/Hora</p>
+        </div>
+        <button onclick="fecharModal('modal-foto')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+      <div class="bg-slate-900 flex items-center justify-center max-h-[65vh] overflow-hidden">
+        <img id="foto-modal-img" src="" alt="Hidrômetro" class="max-h-[65vh] w-auto object-contain" />
+      </div>
+      <div class="p-3 bg-slate-50 flex items-center justify-between gap-2">
+        <button id="btn-excluir-foto-modal" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200">
+          Excluir Foto
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-refazer-foto-modal" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white">
+            Tirar Nova Foto
+          </button>
+          <button onclick="fecharModal('modal-foto')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ferramentas Avançadas -->
+  <div id="modal-opcoes" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Ferramentas e Ciclo</h3>
+        <button onclick="fecharModal('modal-opcoes')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="copiarResumoWhatsApp()" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition flex items-start gap-3">
+          <div class="p-2 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-slate-900">Copiar Resumo para WhatsApp</div>
+            <div class="text-xs text-slate-500">Copia o relatório formatado em texto para colar direto em conversas.</div>
+          </div>
+        </button>
+
+        <button onclick="solicitarVirarMes()" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-start gap-3">
+          <div class="p-2 rounded-lg bg-amber-100 text-amber-700 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-slate-900">Fechar Ciclo / Virar Mês</div>
+            <div class="text-xs text-slate-500">Transfere a leitura atual para "Leitura Anterior" e limpa o campo atual para o próximo mês.</div>
+          </div>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="exportarBackupJSON()" class="p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-center transition">
+            <div class="text-xs font-bold text-slate-800">Salvar Backup (.json)</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Inclui dados e fotos</div>
+          </button>
+          <label class="p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-center transition cursor-pointer">
+            <div class="text-xs font-bold text-slate-800">Restaurar Backup</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Carregar arquivo .json</div>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importarBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="fecharModal('modal-opcoes')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SETORES = [
+      { id: 'MIRANTE', nome: 'MIRANTE', badge: 'bg-sky-100 text-sky-800 border-sky-200', headerBg: 'bg-sky-600' },
+      { id: 'MINA', nome: 'MINA', badge: 'bg-amber-100 text-amber-800 border-amber-200', headerBg: 'bg-amber-600' },
+      { id: 'ÁGUA', nome: 'ÁGUA', badge: 'bg-cyan-100 text-cyan-800 border-cyan-200', headerBg: 'bg-cyan-600' },
+      { id: 'MATA', nome: 'MATA', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', headerBg: 'bg-emerald-600' }
+    ];
+
+    const DB_NAME = 'HidrometrosCondominioDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'leituras_store';
+    const FALLBACK_STORAGE_KEY = 'HidrometrosCondominioFallback_v1';
+
+    let dbInstance = null;
+    let appData = { MIRANTE: [], MINA: [], 'ÁGUA': [], MATA: [] };
+    let activeMobileTab = 'MIRANTE';
+    let setorParaAdicionar = 'MIRANTE';
+    let targetFoto = { setorId: null, casaId: null };
+    let saveTimeout = null;
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function atualizarStatusRede() {
+      const badge = document.getElementById('network-badge');
+      if (!badge) return;
+      const online = navigator.onLine;
+      badge.className = online
+        ? 'inline-flex items-center gap-1 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full'
+        : 'inline-flex items-center gap-1 font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full';
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-500' : 'bg-amber-500'}"></span>${online ? 'Online' : 'Offline'}`;
+    }
+
+    function abrirIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB indisponível'));
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => resolve(e.target.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function criarListaInicial70(setorId) {
+      const lista = [];
+      for (let i = 1; i <= 70; i++) {
+        const numFormatado = String(i).padStart(2, '0');
+        lista.push({
+          id: `${setorId}_${Date.now()}_${i}_${Math.random().toString(36).substring(2, 6)}`,
+          nome: `Casa ${numFormatado}`,
+          leituraAnterior: 0,
+          leituraAtual: '',
+          observacao: '',
+          foto: null,
+          dataHora: null
+        });
+      }
+      return lista;
+    }
+
+    function normalizarDados(payload) {
+      const dados = { MIRANTE: [], MINA: [], 'ÁGUA': [], MATA: [] };
+      SETORES.forEach(s => {
+        if (payload && Array.isArray(payload[s.id])) {
+          dados[s.id] = payload[s.id];
+        } else {
+          dados[s.id] = criarListaInicial70(s.id);
+        }
+      });
+      return dados;
+    }
+
+    async function salvarDadosImediato() {
+      const statusEl = document.getElementById('save-status');
+      try {
+        if (!dbInstance) {
+          dbInstance = await abrirIndexedDB();
+        }
+        const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({
+          id: 'dados_principais',
+          payload: appData,
+          atualizadoEm: new Date().toISOString()
+        });
+      } catch (_) {
+        try {
+          localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(appData));
+        } catch (err) {
+          console.warn('Falha ao salvar no armazenamento local:', err);
+        }
+      }
+            if (statusEl) {
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        statusEl.textContent = `Salvo às ${hora}`;
+      }
+    }
+
+    function agendarSalvamento() {
+      const statusEl = document.getElementById('save-status');
+      if (statusEl) statusEl.textContent = 'Salvando...';
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        salvarDadosImediato();
+      }, 250);
+    }
+
+    async function carregarDados() {
+      let carregado = false;
+      try {
+        dbInstance = await abrirIndexedDB();
+        const result = await new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('dados_principais');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (result && result.payload) {
+          appData = normalizarDados(result.payload);
+          carregado = true;
+        }
+      } catch (_) {}
+
+      if (!carregado) {
+        try {
+          const raw = localStorage.getItem(FALLBACK_STORAGE_KEY);
+          if (raw) {
+            appData = normalizarDados(JSON.parse(raw));
+            carregado = true;
+          }
+        } catch (_) {}
+      }
+
+      if (!carregado) {
+        SETORES.forEach(s => {
+          appData[s.id] = criarListaInicial70(s.id);
+        });
+        await salvarDadosImediato();
+      }
+    }
+
+    function calcularConsumo(casa) {
+      if (casa.leituraAtual === '' || casa.leituraAtual === null || casa.leituraAtual === undefined) {
+        return null;
+      }
+      const atual = parseFloat(casa.leituraAtual);
+      const anterior = parseFloat(casa.leituraAnterior) || 0;
+      if (Number.isNaN(atual)) return null;
+      return Number((atual - anterior).toFixed(2));
+    }
+
+    function atualizarResumoGlobal() {
+      let totalCasas = 0;
+      let totalLidas = 0;
+      SETORES.forEach(s => {
+        const casas = appData[s.id] || [];
+        totalCasas += casas.length;
+        totalLidas += casas.filter(c => c.leituraAtual !== '' && c.leituraAtual !== null && !Number.isNaN(parseFloat(c.leituraAtual))).length;
+      });
+      const pct = totalCasas > 0 ? Math.round((totalLidas / totalCasas) * 100) : 0;
+      const countEl = document.getElementById('global-count');
+      const barEl = document.getElementById('global-progress-bar');
+      const pctEl = document.getElementById('global-percent');
+      if (countEl) countEl.textContent = `${totalLidas}/${totalCasas}`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+    }
+
+    function renderizarAbasMobile() {
+      const tabsContainer = document.getElementById('mobile-tabs');
+      if (!tabsContainer) return;
+
+      tabsContainer.innerHTML = SETORES.map(setor => {
+        const casas = appData[setor.id] || [];
+        const lidas = casas.filter(c => c.leituraAtual !== '' && c.leituraAtual !== null && !Number.isNaN(parseFloat(c.leituraAtual))).length;
+        const isActive = activeMobileTab === setor.id;
+        return `
+          <button type="button" onclick="selecionarAbaMobile('${setor.id}')"
+            class="py-2 px-1.5 rounded-xl border text-center transition ${
+              isActive
+                ? `${setor.headerBg} text-white border-transparent shadow-sm`
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }">
+            <div class="text-[11px] font-extrabold tracking-wide truncate">${setor.nome}</div>
+            <div class="text-[10px] ${isActive ? 'text-white/90' : 'text-slate-500'} font-semibold">${lidas}/${casas.length}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selecionarAbaMobile(setorId) {
+      activeMobileTab = setorId;
+      renderizarInterface();
+    }
+
+    function escaparHtml(texto) {
+      return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderizarInterface() {
+      atualizarResumoGlobal();
+      renderizarAbasMobile();
+
+      const container = document.getElementById('columns-container');
+      if (!container) return;
+
+      const termoBusca = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const filtroStatus = document.getElementById('status-filter')?.value || 'ALL';
+      const isDesktop = window.innerWidth >= 1280;
+
+      const setoresVisiveis = isDesktop
+        ? SETORES
+        : SETORES.filter(s => s.id === activeMobileTab);
+
+      container.innerHTML = setoresVisiveis.map(setor => {
+        const todasCasas = appData[setor.id] || [];
+        const lidasNoSetor = todasCasas.filter(c => c.leituraAtual !== '' && c.leituraAtual !== null && !Number.isNaN(parseFloat(c.leituraAtual))).length;
+
+        const casasFiltradas = todasCasas.filter(casa => {
+          const bateBusca = !termoBusca ||
+            String(casa.nome).toLowerCase().includes(termoBusca) ||
+            String(casa.observacao || '').toLowerCase().includes(termoBusca);
+          const temLeitura = casa.leituraAtual !== '' && casa.leituraAtual !== null && !Number.isNaN(parseFloat(casa.leituraAtual));
+          if (!bateBusca) return false;
+          if (filtroStatus === 'READ') return temLeitura;
+          if (filtroStatus === 'PENDING') return !temLeitura;
+          return true;
+        });
+
+        const cardsHtml = casasFiltradas.length > 0
+          ? casasFiltradas.map(casa => {
+              const consumo = calcularConsumo(casa);
+              const temLeitura = consumo !== null;
+              const consumoNegativo = temLeitura && consumo < 0;
+              const consumoAlto = temLeitura && consumo > 60;
+
+              let consumoBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Pendente</span>`;
+              if (consumoNegativo) {
+                consumoBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Inválido (${consumo} m³)</span>`;
+              } else if (consumoAlto) {
+                consumoBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Alto (${consumo} m³)</span>`;
+              } else if (temLeitura) {
+                consumoBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${consumo} m³</span>`;
+              }
+
+              return `
+                <div class="bg-white rounded-xl border ${temLeitura ? 'border-emerald-200/80' : 'border-slate-200'} p-3 shadow-xs space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-bold text-sm text-slate-900 truncate">${escaparHtml(casa.nome)}</span>
+                      ${consumoBadge}
+                    </div>
+                    <button type="button" onclick="solicitarRemoverCasa('${setor.id}', '${casa.id}')" title="Remover casa"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Anterior (m³)</label>
+                      <input type="number" step="0.01" value="${escaparHtml(casa.leituraAnterior ?? 0)}"
+                        onchange="atualizarCampoCasa('${setor.id}', '${casa.id}', 'leituraAnterior', this.value)"
+                        class="w-full px-2.5 py-1.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:border-sky-500 focus:bg-white outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Leitura Atual</label>
+                      <input type="number" step="0.01" placeholder="0.00" value="${escaparHtml(casa.leituraAtual ?? '')}"
+                        oninput="atualizarCampoCasa('${setor.id}', '${casa.id}', 'leituraAtual', this.value, false)"
+                        onchange="atualizarCampoCasa('${setor.id}', '${casa.id}', 'leituraAtual', this.value, true)"
+                        class="w-full px-2.5 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none" />
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <input type="text" placeholder="Observação (ex: hidrômetro embaçado)..." value="${escaparHtml(casa.observacao || '')}"
+                      onchange="atualizarCampoCasa('${setor.id}', '${casa.id}', 'observacao', this.value)"
+                      class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:border-sky-500 focus:bg-white outline-none" />
+
+                    ${casa.foto
+                      ? `<button type="button" onclick="abrirModalFoto('${setor.id}', '${casa.id}')"
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold hover:bg-sky-100 shrink-0">
+                          <img src="${casa.foto}" alt="Foto" class="w-5 h-5 rounded object-cover" />
+                          <span>Ver Foto</span>
+                        </button>`
+                      : `<button type="button" onclick="dispararCamera('${setor.id}', '${casa.id}')"
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold shrink-0">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                          </svg>
+                          <span>Foto</span>
+                        </button>`
+                    }
+                  </div>
+
+                  ${casa.dataHora ? `<div class="text-[10px] text-slate-400">Registrado em: ${escaparHtml(casa.dataHora)}</div>` : ''}
+                </div>
+              `;
+            }).join('')
+          : `<div class="bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Nenhuma casa encontrada com o filtro atual.</div>`;
+
+        return `
+          <section class="bg-slate-100/80 rounded-2xl border border-slate-200/90 overflow-hidden">
+            <div class="p-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${setor.badge}">${setor.nome}</span>
+                <span class="text-xs font-semibold text-slate-600">${lidasNoSetor}/${todasCasas.length} lidas</span>
+              </div>
+              <button type="button" onclick="abrirModalAdicionarCasa('${setor.id}')"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                <span>+ Casa</span>
+              </button>
+            </div>
+            <div class="p-3 space-y-2.5 max-h-[72vh] overflow-y-auto no-scrollbar">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function atualizarCampoCasa(setorId, casaId, campo, valor, reRender = true) {
+      const lista = appData[setorId] || [];
+      const casa = lista.find(c => c.id === casaId);
+      if (!casa) return;
+
+      if (campo === 'leituraAnterior') {
+        casa.leituraAnterior = valor === '' ? 0 : parseFloat(valor);
+      } else if (campo === 'leituraAtual') {
+        casa.leituraAtual = valor;
+        if (valor !== '') {
+          casa.dataHora = new Date().toLocaleString('pt-BR');
+        }
+      } else {
+        casa[campo] = valor;
+      }
+
+      agendarSalvamento();
+      if (reRender) {
+        renderizarInterface();
+      } else {
+        atualizarResumoGlobal();
+      }
+    }
+
+    function abrirModalAdicionarCasa(setorId) {
+      setorParaAdicionar = setorId;
+      document.getElementById('add-casa-setor-label').textContent = setorId;
+      document.getElementById('nova-casa-nome').value = '';
+      document.getElementById('nova-casa-anterior').value = '0';
+      const modal = document.getElementById('modal-add-casa');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('nova-casa-nome').focus(), 50);
+    }
+
+    function confirmarAdicionarCasa() {
+      const nomeInput = document.getElementById('nova-casa-nome');
+      const anteriorInput = document.getElementById('nova-casa-anterior');
+      const nome = (nomeInput.value || '').trim();
+      if (!nome) {
+        mostrarToast('Informe o número ou nome da casa.');
+        return;
+      }
+      const anterior = parseFloat(anteriorInput.value) || 0;
+      const novaCasa = {
+        id: `${setorParaAdicionar}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        nome,
+        leituraAnterior: anterior,
+        leituraAtual: '',
+        observacao: '',
+        foto: null,
+        dataHora: null
+      };
+      appData[setorParaAdicionar].push(novaCasa);
+      fecharModal('modal-add-casa');
+      agendarSalvamento();
+      renderizarInterface();
+      mostrarToast(`${nome} adicionada em ${setorParaAdicionar}.`);
+    }
+
+    function abrirConfirmacao(titulo, texto, onConfirm) {
+      document.getElementById('confirm-title').textContent = titulo;
+      document.getElementById('confirm-text').textContent = texto;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        fecharModal('modal-confirm');
+        onConfirm();
+      };
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function solicitarRemoverCasa(setorId, casaId) {
+      const casa = (appData[setorId] || []).find(c => c.id === casaId);
+      if (!casa) return;
+      abrirConfirmacao(
+        'Remover casa',
+        `Deseja remover "${casa.nome}" do setor ${setorId}?`,
+        () => {
+          appData[setorId] = appData[setorId].filter(c => c.id !== casaId);
+          agendarSalvamento();
+          renderizarInterface();
+          mostrarToast(`${casa.nome} removida de ${setorId}.`);
+        }
+      );
+    }
+
+    function fecharModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function dispararCamera(setorId, casaId) {
+      targetFoto = { setorId, casaId };
+      const input = document.getElementById('camera-input');
+      input.value = '';
+      input.click();
+    }
+
+    function comprimirImagemDataURL(file, maxWidth = 1024, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const escala = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * escala);
+            canvas.height = Math.round(img.height * escala);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processarFotoSelecionada(event) {
+      const file = event.target.files?.[0];
+      const { setorId, casaId } = targetFoto;
+      if (!file || !setorId || !casaId) return;
+
+      const casa = (appData[setorId] || []).find(c => c.id === casaId);
+      if (!casa) return;
+
+      try {
+        mostrarToast('Processando foto...');
+        casa.foto = await comprimirImagemDataURL(file);
+        casa.dataHora = new Date().toLocaleString('pt-BR');
+        agendarSalvamento();
+        renderizarInterface();
+        mostrarToast(`Foto salva em ${casa.nome} (${setorId}).`);
+      } catch (err) {
+        console.error(err);
+        mostrarToast('Não foi possível processar a imagem.');
+      }
+    }
+
+    function abrirModalFoto(setorId, casaId) {
+      const casa = (appData[setorId] || []).find(c => c.id === casaId);
+      if (!casa || !casa.foto) return;
+
+      document.getElementById('foto-modal-titulo').textContent = `${casa.nome} — ${setorId}`;
+      document.getElementById('foto-modal-subtitulo').textContent = casa.dataHora || 'Sem data registrada';
+      document.getElementById('foto-modal-img').src = casa.foto;
+
+      document.getElementById('btn-excluir-foto-modal').onclick = () => {
+        casa.foto = null;
+        fecharModal('modal-foto');
+        agendarSalvamento();
+        renderizarInterface();
+        mostrarToast('Foto removida.');
+      };
+
+      document.getElementById('btn-refazer-foto-modal').onclick = () => {
+        fecharModal('modal-foto');
+        dispararCamera(setorId, casaId);
+      };
+
+      const modal = document.getElementById('modal-foto');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function abrirModalOpcoes() {
+      const modal = document.getElementById('modal-opcoes');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function montarLinhasTabela() {
+      const linhas = [];
+      SETORES.forEach(setor => {
+        (appData[setor.id] || []).forEach(casa => {
+          const consumo = calcularConsumo(casa);
+          linhas.push({
+            Setor: setor.nome,
+            Casa: casa.nome,
+            Anterior_m3: casa.leituraAnterior ?? 0,
+            Atual_m3: casa.leituraAtual === '' ? '' : parseFloat(casa.leituraAtual),
+            Consumo_m3: consumo === null ? '' : consumo,
+            Foto_Anexada: casa.foto ? 'Sim' : 'Não',
+            Observacao: casa.observacao || '',
+            Data_Hora: casa.dataHora || ''
+          });
+        });
+      });
+      return linhas;
+    }
+
+    function baixarBlob(blob, nomeArquivo) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+        function exportarExcel() {
+      const dataStr = new Date().toISOString().slice(0, 10);
+      const linhas = montarLinhasTabela();
+
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const resumo = SETORES.map(s => {
+          const casas = appData[s.id] || [];
+          const lidas = casas.filter(c => calcularConsumo(c) !== null).length;
+          const consumoTotal = casas.reduce((acc, c) => {
+            const val = calcularConsumo(c);
+            return val !== null && val > 0 ? acc + val : acc;
+          }, 0);
+          return {
+            Setor: s.nome,
+            Total_Casas: casas.length,
+            Lidas: lidas,
+            Pendentes: casas.length - lidas,
+            Consumo_Total_m3: Number(consumoTotal.toFixed(2))
+          };
+        });
+
+        const wsResumo = XLSX.utils.json_to_sheet(resumo);
+        const wsLeituras = XLSX.utils.json_to_sheet(linhas);
+        XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo');
+        XLSX.utils.book_append_sheet(wb, wsLeituras, 'Leituras');
+        XLSX.writeFile(wb, `Hidrometros_${dataStr}.xlsx`);
+        mostrarToast('Planilha Excel exportada.');
+        return;
+      }
+
+      const cabecalhos = Object.keys(linhas[0] || {
+        Setor: '', Casa: '', Anterior_m3: '', Atual_m3: '',
+        Consumo_m3: '', Foto_Anexada: '', Observacao: '', Data_Hora: ''
+      });
+      const csvLinhas = [
+        cabecalhos.join(';'),
+        ...linhas.map(l => cabecalhos.map(h => `"${String(l[h] ?? '').replace(/"/g, '""')}"`).join(';'))
+      ];
+      const blob = new Blob(['\uFEFF' + csvLinhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      baixarBlob(blob, `Hidrometros_${dataStr}.csv`);
+      mostrarToast('CSV exportado.');
+    }
+
+    function gerarTextoResumo() {
+      const dataHora = new Date().toLocaleString('pt-BR');
+      const partes = [`*Relatório de Hidrômetros* — ${dataHora}`];
+
+      SETORES.forEach(setor => {
+        const casas = appData[setor.id] || [];
+        const lidas = casas.filter(c => calcularConsumo(c) !== null).length;
+        const consumoTotal = casas.reduce((acc, c) => {
+          const val = calcularConsumo(c);
+          return val !== null && val > 0 ? acc + val : acc;
+        }, 0);
+        partes.push(`• *${setor.nome}:* ${lidas}/${casas.length} lidas | Consumo: ${consumoTotal.toFixed(2)} m³`);
+      });
+
+      return partes.join('\n');
+    }
+
+    async function compartilharRelatorio() {
+      const texto = gerarTextoResumo();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Leitura de Hidrômetros',
+            text: texto
+          });
+          mostrarToast('Relatório compartilhado.');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await copiarResumoWhatsApp();
+    }
+
+    async function copiarResumoWhatsApp() {
+      const texto = gerarTextoResumo();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(texto);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = texto;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        fecharModal('modal-opcoes');
+        mostrarToast('Resumo copiado para a área de transferência.');
+      } catch (_) {
+        mostrarToast('Não foi possível copiar o resumo.');
+      }
+    }
+
+    function solicitarVirarMes() {
+      fecharModal('modal-opcoes');
+      abrirConfirmacao(
+        'Fechar Ciclo / Virar Mês',
+        'A Leitura Atual passará a ser a Leitura Anterior nas casas que possuem leitura preenchida, e o campo Atual será limpo. Deseja continuar?',
+        () => {
+          let atualizadas = 0;
+          SETORES.forEach(setor => {
+            (appData[setor.id] || []).forEach(casa => {
+              if (casa.leituraAtual !== '' && casa.leituraAtual !== null && !Number.isNaN(parseFloat(casa.leituraAtual))) {
+                casa.leituraAnterior = parseFloat(casa.leituraAtual);
+                casa.leituraAtual = '';
+                casa.dataHora = null;
+                atualizadas++;
+              }
+            });
+          });
+          agendarSalvamento();
+          renderizarInterface();
+          mostrarToast(`Ciclo virado (${atualizadas} casas atualizadas).`);
+        }
+      );
+    }
+
+    function exportarBackupJSON() {
+      const dataStr = new Date().toISOString().slice(0, 10);
+      const backup = {
+        versao: 1,
+        exportadoEm: new Date().toISOString(),
+        dados: appData
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      baixarBlob(blob, `Backup_Hidrometros_${dataStr}.json`);
+      mostrarToast('Backup JSON salvo.');
+    }
+
+    function importarBackupJSON(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const payload = parsed && parsed.dados ? parsed.dados : parsed;
+          appData = normalizarDados(payload);
+          fecharModal('modal-opcoes');
+          salvarDadosImediato();
+          renderizarInterface();
+          mostrarToast('Backup restaurado com sucesso.');
+        } catch (err) {
+          console.error(err);
+          mostrarToast('Arquivo de backup inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('online', atualizarStatusRede);
+    window.addEventListener('offline', atualizarStatusRede);
+    window.addEventListener('resize', () => {
+      clearTimeout(window._resizeTimer);
+      window._resizeTimer = setTimeout(renderizarInterface, 120);
+    });
+
+    (async function iniciarApp() {
+      atualizarStatusRede();
+      await carregarDados();
+      renderizarInterface();
+    })();
+  </script>
+</body>
+</html>
+
+    function exportarExcel() {
+      const dataStr = new Date().toISOString().slice(0, 10);
+      const linhas = montarLinhasTabela();
+
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const resumo = SETORES.map(s => {
+          const casas = appData[s.id] || [];
+          const lidas = casas.filter(c => calcularConsumo(c)
